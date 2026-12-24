@@ -1,0 +1,22 @@
+__pycache__/
+*.pyc
+.venv/
+*.mp3
+*.m4a
+*.mp4
+*.wav
+test_audio/
+
+# never commit
+.env
+.env.*
+*.dump
+*.sql.gz
+*.backup
+pgdata/
+*.flac
+*.ogg
+*.aac
+*.webm
+*.mov
+*.opus

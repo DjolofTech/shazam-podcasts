@@ -1,0 +1,5 @@
+# One RSS feed per line. Real public French-language feeds (found on podnews.net, Dec 2026).
+# Génération Do It Yourself (Matthieu Stefani) - long interviews, often cut into TikTok/Reels clips
+https://feeds.audiomeans.fr/feed/b4a5ee3a-9230-4f9f-988d-2ae156a2d5a9.xml
+# RFI shows (e.g. Afrique économie, Le grand invité Afrique): copy the "RSS feed" link from the
+# show's page on podnews.net and add it on its own line here.
