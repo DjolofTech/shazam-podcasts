@@ -4,6 +4,7 @@
   python cli.py ingest-rss <feed_url> [--episodes 3]
   python cli.py ingest-file <audio_file> --podcast "Name" --title "Episode title"
   python cli.py match <clip_file>
+  python cli.py apple              # fill Apple Podcasts links (no key needed)
   python cli.py youtube            # fill YouTube links (needs YOUTUBE_API_KEY)
   python cli.py stats
 """
@@ -53,6 +54,11 @@ def cmd_ingest_rss(conn, a):
         done += 1
         print(f"  + {ep['titre'][:70]}  ({dur/60:.0f} min, {len(h):,} hashes, {time.time()-t0:.0f}s)")
     db.ensure_index(conn)
+    try:
+        from shazam.apple import fill_podcast
+        fill_podcast(conn, pid)
+    except Exception as e:              # Apple lookup is a bonus: never fail the ingest for it
+        print(f"  Apple Podcasts lookup skipped: {e}")
     if failed:
         print(f"  {len(failed)} episode(s) skipped; run the same command again later to retry them.")
 
@@ -75,6 +81,7 @@ def cmd_match(conn, a):
     if r["found"]:
         print(f"MATCH  {r['podcast']} - {r['titre']}")
         print(f"       clip starts at {r['start_hms']} in the episode")
+        print(f"       Apple Podcasts: {r['url_apple'] or '(not found yet)'}")
         print(f"       YouTube: {r['url_youtube'] or '(not filled yet)'}")
         print(f"       audio:   {r['url_audio'] or '-'}")
         if r.get("clip_speed", 1.0) != 1.0:
@@ -83,6 +90,11 @@ def cmd_match(conn, a):
     else:
         print(f"NO MATCH  (best score {r.get('score', 0)}, next {r.get('second_score', 0)}, "
               f"coverage {r.get('coverage', 0)}, {r['time_ms']} ms)")
+
+
+def cmd_apple(conn, a):
+    from shazam.apple import fill_all
+    print(f"Linked {fill_all(conn)} episodes to Apple Podcasts.")
 
 
 def cmd_youtube(conn, a):
@@ -108,12 +120,13 @@ def main():
     s.add_argument("--title", required=True); s.add_argument("--guid"); s.add_argument("--url")
     s.add_argument("--lang", default="fr"); s.add_argument("--no-index", action="store_true")
     s = sub.add_parser("match"); s.add_argument("clip"); s.add_argument("--json", action="store_true")
+    sub.add_parser("apple")
     s = sub.add_parser("youtube"); s.add_argument("--limit", type=int, default=50)
     sub.add_parser("stats")
     a = p.parse_args()
     with db.connect() as conn:
         {"init": cmd_init, "ingest-rss": cmd_ingest_rss, "ingest-file": cmd_ingest_file,
-         "match": cmd_match, "youtube": cmd_youtube, "stats": cmd_stats}[a.cmd](conn, a)
+         "match": cmd_match, "apple": cmd_apple, "youtube": cmd_youtube, "stats": cmd_stats}[a.cmd](conn, a)
 
 
 if __name__ == "__main__":

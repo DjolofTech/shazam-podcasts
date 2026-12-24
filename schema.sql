@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS podcasts (
     nom         TEXT NOT NULL,
     flux_rss    TEXT UNIQUE,          -- RSS feed URL (NULL for local test files)
     langue      TEXT,                 -- e.g. 'fr'
+    apple_id    BIGINT,               -- Apple Podcasts show id (found by `python cli.py apple`)
     created_at  TIMESTAMPTZ DEFAULT now()
 );
 
@@ -15,13 +16,18 @@ CREATE TABLE IF NOT EXISTS episodes (
     guid          TEXT,               -- RSS <guid>, used to avoid ingesting twice
     url_audio     TEXT,               -- enclosure URL from the RSS feed
     url_page      TEXT,               -- episode web page (RSS <link>)
-    url_youtube   TEXT,               -- filled later by youtube_lookup.py (empty for now)
+    url_youtube   TEXT,               -- filled by `python cli.py youtube` (needs an API key)
+    url_apple     TEXT,               -- Apple Podcasts episode page, filled by `python cli.py apple`
     date_pub      TIMESTAMPTZ,
     duree_s       REAL,
     nb_empreintes INTEGER DEFAULT 0,
     created_at    TIMESTAMPTZ DEFAULT now(),
     UNIQUE (podcast_id, guid)
 );
+
+-- Migrations for databases created by an earlier version (safe to run again).
+ALTER TABLE podcasts ADD COLUMN IF NOT EXISTS apple_id BIGINT;      -- Apple Podcasts show id
+ALTER TABLE episodes ADD COLUMN IF NOT EXISTS url_apple TEXT;
 
 -- One row per landmark hash. This is the big table (~25-30k rows per minute of audio).
 CREATE TABLE IF NOT EXISTS empreintes (

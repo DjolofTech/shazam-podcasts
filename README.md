@@ -37,10 +37,13 @@ python cli.py init
 #   command again later to pick up skipped episodes; episodes already loaded are not redone.
 #   or one feed:  python cli.py ingest-rss "<feed url>" --episodes 3
 
-# 5. match a clip from the command line
+# 5. add Apple Podcasts links (also runs by itself at the end of each RSS ingest)
+python cli.py apple
+
+# 6. match a clip from the command line
 python cli.py match ~/Downloads/clip.mp4
 
-# 6. or the upload page
+# 7. or the upload page
 python app.py          # then open http://localhost:5000
 ```
 
@@ -58,6 +61,7 @@ of those episodes, download the video (or screen-record it with sound), and uplo
 | `shazam/matcher.py` | Lookup + vote by (episode, time offset), coverage and ratio checks, retry at other speeds |
 | `shazam/db.py` | Postgres access (bulk insert with COPY) |
 | `shazam/rss.py` | Read an RSS feed, download the enclosure audio (with retry and resume) |
+| `shazam/apple.py` | Fill `episodes.url_apple` from Apple's public iTunes API (no key) |
 | `shazam/youtube.py` | Fill `episodes.url_youtube` with the YouTube Data API (needs a key, see below) |
 | `cli.py` | `init`, `ingest-rss`, `ingest-file`, `match`, `youtube`, `stats` |
 | `app.py`, `templates/index.html` | Upload page + `POST /api/match` (JSON) |
@@ -68,7 +72,8 @@ of those episodes, download the video (or screen-record it with sound), and uplo
 
 ```
 podcasts   (id, nom, flux_rss, langue)
-episodes   (id, podcast_id, titre, guid, url_audio, url_page, url_youtube, date_pub, duree_s, nb_empreintes)
+podcasts.apple_id                                      -- Apple Podcasts show id
+episodes   (id, podcast_id, titre, guid, url_audio, url_page, url_youtube, url_apple, date_pub, duree_s, nb_empreintes)
 empreintes (hash INT, episode_id INT, offset_ms INT)   -- index on hash
 ```
 
@@ -119,6 +124,24 @@ Run `tests/run_eval.py` on real episodes before trusting these numbers.
   `empreintes` by hash, or move fingerprints to a key-value store (Redis, RocksDB, ClickHouse)
   and keep Postgres for podcasts/episodes. Ingest only shows that are actually clipped on
   social media (interviews, talk shows) and their recent episodes first.
+
+## Updating an existing install
+
+```bash
+git pull
+python cli.py init      # adds new columns to your existing database; keeps your data
+```
+
+## Apple Podcasts links
+
+`python cli.py apple` finds each show on Apple Podcasts (by RSS feed URL, else by exact
+name) with Apple's free iTunes API, then links our episodes to Apple's by RSS guid, audio
+file name or title. On the result page, "écouter" opens the Apple Podcasts episode when
+there is one, otherwise the episode's web page, otherwise the MP3.
+
+Limits: Apple's API lists only a show's 200 most recent episodes, and allows about 20
+requests a minute (we make 2 per show). Shows not on Apple keep the page or MP3 link.
+Spotify and YouTube links need API keys and come next.
 
 ## YouTube links
 

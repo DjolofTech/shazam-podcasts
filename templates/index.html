@@ -55,7 +55,7 @@ go.onclick = async () => {
         <h2>${esc(r.titre)}</h2>
         <div class="row">L'extrait commence à <b>${esc(r.start_hms)}</b> dans l'épisode</div>
         <div class="row">YouTube : ${link(r.url_youtube, 'voir la vidéo')}</div>
-        <div class="row">Épisode : ${link(r.url_page || r.url_audio, 'écouter')}</div>
+        <div class="row">Épisode : ${r.url_apple ? link(r.url_apple, 'écouter sur Apple Podcasts') : link(r.url_page || r.url_audio, 'écouter')}</div>
         <div class="muted">score ${r.score} (suivant ${r.second_score}) · ${r.time_ms} ms</div></div>`;
     } else {
       out.innerHTML = `<div class="card"><h2>Aucun épisode trouvé</h2>

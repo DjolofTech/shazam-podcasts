@@ -74,8 +74,8 @@ def lookup_hashes(conn, hashes):
 
 def episode_info(conn, episode_id):
     row = conn.execute(
-        """SELECT e.id, e.titre, p.nom, e.url_audio, e.url_page, e.url_youtube, e.duree_s
+        """SELECT e.id, e.titre, p.nom, e.url_audio, e.url_page, e.url_youtube, e.url_apple, e.duree_s
            FROM episodes e JOIN podcasts p ON p.id = e.podcast_id WHERE e.id = %s""",
         (episode_id,)).fetchone()
-    keys = ["episode_id", "titre", "podcast", "url_audio", "url_page", "url_youtube", "duree_s"]
+    keys = ["episode_id", "titre", "podcast", "url_audio", "url_page", "url_youtube", "url_apple", "duree_s"]
     return dict(zip(keys, row)) if row else None
