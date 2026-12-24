@@ -28,7 +28,7 @@ def cmd_ingest_rss(conn, a):
     title, lang, eps = rss.parse_feed(a.feed)
     pid = db.get_or_create_podcast(conn, title, a.feed, lang)
     print(f"{title} ({lang}) - {len(eps)} episodes in feed, ingesting {a.episodes}")
-    done = 0
+    done, failed = 0, []
     for ep in eps:
         if done >= a.episodes:
             break
@@ -37,16 +37,24 @@ def cmd_ingest_rss(conn, a):
             done += 1
             continue
         t0 = time.time()
-        path = rss.download(ep["url_audio"])
+        path = None
         try:
+            path = rss.download(ep["url_audio"])
             h, t, dur = fingerprint_file(path)
+        except Exception as e:          # stalled download, broken file...: skip this episode
+            print(f"  !! skipped {ep['titre'][:70]}: {e}")
+            failed.append(ep["titre"])
+            continue                    # a skipped episode doesn't count toward --episodes
         finally:
-            shutil.rmtree(path.parent, ignore_errors=True)   # audio is not kept, only hashes
+            if path is not None:
+                shutil.rmtree(path.parent, ignore_errors=True)   # audio is not kept, only hashes
         db.add_episode(conn, pid, ep["titre"], ep["guid"], h, t, dur, url_audio=ep["url_audio"],
                        url_page=ep["url_page"], date_pub=ep["date_pub"])
         done += 1
         print(f"  + {ep['titre'][:70]}  ({dur/60:.0f} min, {len(h):,} hashes, {time.time()-t0:.0f}s)")
     db.ensure_index(conn)
+    if failed:
+        print(f"  {len(failed)} episode(s) skipped; run the same command again later to retry them.")
 
 
 def cmd_ingest_file(conn, a):

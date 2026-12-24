@@ -24,11 +24,17 @@ pip install -r requirements.txt
 
 # 3. database
 createdb shazam
-export DATABASE_URL="postgresql://$(whoami)@localhost/shazam"   # adapt if your Postgres has a password
 python cli.py init
+#   By default the app connects to the database "shazam" as your Mac user (what Homebrew
+#   Postgres expects), so nothing else is needed. If your Postgres uses another user or a
+#   password (Postgres.app, DBngin, Docker...), set it first:
+#   export DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/shazam"
 
 # 4. load real episodes from RSS (5 newest per feed in feeds.txt)
 ./ingest_feeds.sh 5
+#   A stalled or broken download is retried 3 times (resuming where it stopped when the
+#   server allows it), then skipped so the rest of the feed still loads. Run the same
+#   command again later to pick up skipped episodes; episodes already loaded are not redone.
 #   or one feed:  python cli.py ingest-rss "<feed url>" --episodes 3
 
 # 5. match a clip from the command line
@@ -51,7 +57,7 @@ of those episodes, download the video (or screen-record it with sound), and uplo
 | `shazam/fingerprint.py` | Decode with ffmpeg (8 kHz mono), spectrogram, peak picking, peak-pair hashes |
 | `shazam/matcher.py` | Lookup + vote by (episode, time offset), coverage and ratio checks, retry at other speeds |
 | `shazam/db.py` | Postgres access (bulk insert with COPY) |
-| `shazam/rss.py` | Read an RSS feed, download the enclosure audio |
+| `shazam/rss.py` | Read an RSS feed, download the enclosure audio (with retry and resume) |
 | `shazam/youtube.py` | Fill `episodes.url_youtube` with the YouTube Data API (needs a key, see below) |
 | `cli.py` | `init`, `ingest-rss`, `ingest-file`, `match`, `youtube`, `stats` |
 | `app.py`, `templates/index.html` | Upload page + `POST /api/match` (JSON) |

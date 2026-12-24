@@ -5,7 +5,10 @@ from pathlib import Path
 import numpy as np
 import psycopg
 
-DSN = os.environ.get("DATABASE_URL", "postgresql://postgres@localhost/shazam")
+# Default: database "shazam" on the local Postgres, as your own OS user (what Homebrew
+# Postgres on a Mac expects). Set DATABASE_URL to use anything else, e.g.
+#   export DATABASE_URL="postgresql://user:password@localhost:5432/shazam"
+DSN = os.environ.get("DATABASE_URL", "dbname=shazam")
 SCHEMA = Path(__file__).resolve().parent.parent / "schema.sql"
 
 
