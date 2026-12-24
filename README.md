@@ -43,9 +43,17 @@ python cli.py apple
 # 6. match a clip from the command line
 python cli.py match ~/Downloads/clip.mp4
 
-# 7. or the upload page
+# 7. or the page
 python app.py          # then open http://localhost:5000
 ```
+
+On the page, press **Écouter** and play the clip near the computer's microphone (from your
+phone, for example). The browser asks once for microphone permission. It listens for up to
+15 seconds, tries a match at 6 s and 10 s, and stops as soon as it finds the episode.
+Uploading a file is still there under "Ou envoyer un fichier".
+
+The microphone only works on `localhost` or over HTTPS (browser rule), so to use it from your
+phone you would need to serve the page over HTTPS.
 
 Any file ffmpeg can read works as a clip: .mp4 from TikTok, .m4a, .mp3, .webm, voice memos.
 
@@ -64,7 +72,7 @@ of those episodes, download the video (or screen-record it with sound), and uplo
 | `shazam/apple.py` | Fill `episodes.url_apple` from Apple's public iTunes API (no key) |
 | `shazam/youtube.py` | Fill `episodes.url_youtube` with the YouTube Data API (needs a key, see below) |
 | `cli.py` | `init`, `ingest-rss`, `ingest-file`, `match`, `youtube`, `stats` |
-| `app.py`, `templates/index.html` | Upload page + `POST /api/match` (JSON) |
+| `app.py`, `templates/index.html` | Page with a record button (microphone) and file upload + `POST /api/match` (JSON) |
 | `feeds.txt`, `ingest_feeds.sh` | A real French-language feed to start with, and how to add more |
 | `tests/make_test_audio.py`, `tests/run_eval.py` | Test set generator and accuracy test |
 

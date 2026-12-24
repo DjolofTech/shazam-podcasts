@@ -1,4 +1,4 @@
-"""Upload page: drop a clip (audio or video), get the episode, the start time and the links.
+"""Page: record from the microphone (or upload a clip), get the episode, the start time and the links.
 
   python app.py          ->  http://localhost:5000
 """
@@ -28,8 +28,9 @@ def api_match():
         path = Path(d) / ("clip" + Path(f.filename).suffix[:8])
         f.save(path)
         try:
+            quick = request.form.get("quick") == "1"   # early try while still recording: no speed retries
             with db.connect() as conn:
-                result = match_file(conn, path)
+                result = match_file(conn, path, try_tempos=not quick)
         except Exception as e:   # ffmpeg could not decode, DB down...
             return jsonify(error=str(e)[:300]), 500
     return jsonify(result)
