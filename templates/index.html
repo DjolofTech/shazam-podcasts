@@ -3,77 +3,261 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quel podcast ?</title>
+<title>podsnap · trouve le podcast d'un extrait</title>
+<meta name="theme-color" content="#14121A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 40px auto; padding: 0 16px; color: #1d1d1f; text-align: center; }
-  h1 { font-size: 1.6rem; margin-bottom: 4px; }
-  p.sub { color: #666; margin-top: 0; }
-  #rec { width: 180px; height: 180px; border-radius: 50%; border: 0; margin: 28px auto 10px; display: block;
-         background: #3b6cf6; color: #fff; font-size: 1.3rem; font-weight: 600; cursor: pointer;
-         box-shadow: 0 8px 24px rgba(59,108,246,.35); transition: transform .15s; }
+  :root { --bg:#14121A; --surface:#1F1C28; --line:#2E2A3A; --chip:#2B2735; --text:#F4F1EA; --soft:#C9C3D4;
+          --muted:#A9A3B5; --accent:#FF7A3D; --accent-text:#FF8A52; --ok:#7EE0B0;
+          --head:'Space Grotesk', system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 Inter, system-ui, sans-serif; }
+  a { color: var(--accent-text); } a:hover { color: #FFB08A; }
+  a:focus-visible, button:focus-visible, label:focus-within { outline: 3px solid #FFD2B8; outline-offset: 4px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; padding-top: 24px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+  .brand span { font-family: var(--head); font-weight: 700; font-size: 24px; letter-spacing: -.5px; }
+  .brand b { color: var(--accent); font-weight: 700; }
+  nav { display: flex; flex-wrap: wrap; gap: 20px; font-size: 15px; }
+  nav a { color: var(--soft); text-decoration: none; } nav a:hover { color: var(--text); }
+
+  .hero { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 64px 0 28px; }
+  .eyebrow { margin: 0 0 14px; font-size: 14px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent-text); }
+  h1 { margin: 0; max-width: 760px; font-family: var(--head); font-weight: 700; font-size: clamp(36px, 6vw, 64px); line-height: 1.05; letter-spacing: -1.5px; }
+  .lead { margin: 18px 0 0; max-width: 560px; font-size: 18px; color: var(--soft); }
+
+  .stage { position: relative; width: 240px; height: 240px; margin: 44px 0 20px; display: flex; align-items: center; justify-content: center; }
+  .ring { position: absolute; inset: 20px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; }
+  .on .ring { animation: ring 1.6s ease-out infinite; } .on .ring + .ring { animation-delay: .8s; }
+  #rec { position: relative; width: 200px; height: 200px; border-radius: 50%; border: 0; cursor: pointer; background: var(--accent);
+         color: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+         box-shadow: 0 18px 48px rgba(255,122,61,.28); font-family: var(--head); font-size: 24px; font-weight: 700; transition: transform .15s; }
   #rec:active { transform: scale(.96); }
-  #rec.on { background: #e5484d; animation: pulse 1.2s infinite; box-shadow: 0 8px 24px rgba(229,72,77,.35); }
-  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
-  #status { min-height: 1.4em; color: #444; }
-  .bar { height: 6px; background: #eee; border-radius: 3px; margin: 10px auto; max-width: 260px; overflow: hidden; }
-  .bar > div { height: 100%; width: 0; background: #e5484d; transition: width .2s linear; }
-  details { margin-top: 26px; color: #444; }
-  summary { cursor: pointer; }
-  .drop { display: block; border: 2px dashed #bbb; border-radius: 14px; padding: 24px 16px; margin-top: 12px; cursor: pointer; }
-  .drop.over { border-color: #3b6cf6; background: #f3f6ff; }
-  button.sec { margin-top: 10px; width: 100%; padding: 11px; font-size: 1rem; border: 0; border-radius: 10px; background: #3b6cf6; color: #fff; cursor: pointer; }
-  button.sec:disabled { background: #9db3f7; }
-  .card { margin-top: 22px; border-radius: 14px; padding: 18px; background: #f5f5f7; text-align: left; }
-  .card h2 { font-size: 1.15rem; margin: 0 0 6px; }
-  .muted { color: #666; font-size: .9rem; }
-  .row { margin: 6px 0; }
-  a { color: #3b6cf6; }
+  #rec .bars { display: none; } .on #rec .bars { display: block; } .on #rec .mic { display: none; }
+  .bars rect { transform-origin: center; transform-box: fill-box; animation: bar .9s ease-in-out infinite; }
+  .bars rect:nth-child(2) { animation-delay: .15s; } .bars rect:nth-child(3) { animation-delay: .3s; }
+  .bars rect:nth-child(4) { animation-delay: .45s; } .bars rect:nth-child(5) { animation-delay: .6s; }
+  .bar { width: 100%; max-width: 280px; height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width .2s linear; }
+  #status { margin: 14px 0 0; min-height: 24px; color: var(--soft); display: flex; align-items: center; gap: 8px; }
+  .spin { display: none; animation: spin 1s linear infinite; } .busy .spin { display: block; }
+  @keyframes ring { from { transform: scale(1); opacity: .55; } to { transform: scale(1.7); opacity: 0; } }
+  @keyframes bar { 0%,100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .on .ring, .bars rect, .spin { animation: none; } .on .ring { opacity: .5; } }
+
+  .card { max-width: 640px; margin: 0 auto 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 24px;
+          padding: 28px; display: flex; flex-direction: column; gap: 20px; text-align: left; }
+  .card h2 { margin: 0; font-family: var(--head); font-size: 24px; line-height: 1.2; letter-spacing: -.4px; }
+  .who { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+  .cover { width: 96px; height: 96px; flex: none; border-radius: 16px; background: var(--accent); display: flex; align-items: flex-end;
+           padding: 10px; font-family: var(--head); font-weight: 700; font-size: 22px; color: var(--bg); }
+  .who > div:last-child { flex: 1 1 280px; min-width: 0; }
+  .tag { font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--ok); }
+  .pod { margin: 6px 0 0; font-size: 15px; color: var(--soft); }
+  .when { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 16px 18px; border-radius: 16px; background: var(--bg); color: var(--soft); }
+  .when strong { font-family: var(--head); font-size: 26px; color: var(--text); }
+  .when small { color: var(--muted); font-size: 14px; }
+  .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 12px;
+         border: 0; background: var(--chip); color: var(--text); font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; }
+  .btn:hover { color: var(--text); background: #36313F; }
+  .btn.main { background: var(--accent); color: var(--bg); font-weight: 600; } .btn.main:hover { background: #FF8D57; color: var(--bg); }
+  .btn.ghost { background: transparent; border: 1px solid #3B3647; } .btn.text { background: transparent; color: var(--accent-text); font-weight: 600; }
+  .soon { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 14px; border-radius: 12px;
+          border: 1px dashed #3B3647; color: var(--muted); font-size: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+  .card p, .card ul { margin: 0; color: var(--soft); } .card ul { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+  .tech { font-size: 13px; color: var(--muted); }
+
+  section.how { padding: 72px 0 24px; }
+  .how h2, .upload h2 { font-family: var(--head); letter-spacing: -.6px; }
+  .how h2 { margin: 0 0 28px; text-align: center; font-size: 32px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .step { background: var(--surface); border-radius: 20px; padding: 24px; }
+  .step .n { font-family: var(--head); font-weight: 700; font-size: 32px; color: var(--accent); }
+  .step h3 { margin: 8px 0 6px; font-size: 18px; } .step p { margin: 0; color: var(--soft); }
+
+  section.upload { padding: 48px 0 72px; }
+  .upload > div { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .upload h2 { margin: 0; font-size: 24px; } .upload p { margin: 0; color: var(--soft); }
+  .drop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 16px;
+          border: 2px dashed #3B3647; border-radius: 20px; cursor: pointer; text-align: center; }
+  .drop.over { border-color: var(--accent); background: #221C22; }
+  .drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .drop small { font-size: 14px; color: var(--muted); }
+  #go:disabled { opacity: .5; cursor: default; }
+
+  footer { border-top: 1px solid var(--chip); }
+  footer .wrap { padding-top: 24px; padding-bottom: 24px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; font-size: 14px; color: var(--muted); }
 </style>
 </head>
 <body>
-  <h1>Quel podcast ?</h1>
-  <p class="sub">Fais jouer l'extrait (TikTok, Reels, Shorts) près du micro et appuie sur Écouter.</p>
+<header class="wrap top">
+  <a class="brand" href="#top">
+    <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17" fill="#FF7A3D"/><rect x="9" y="14" width="3" height="8" rx="1.5" fill="#14121A"/><rect x="14.5" y="9" width="3" height="18" rx="1.5" fill="#14121A"/><rect x="20" y="12" width="3" height="12" rx="1.5" fill="#14121A"/><path d="M25.5 15.5 L27.5 18 L25.5 20.5" stroke="#14121A" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>pod<b>snap</b></span>
+  </a>
+  <nav>
+    <a href="#comment">Comment ça marche</a>
+    <a href="#fichier">Envoyer un fichier</a>
+  </nav>
+</header>
 
-  <button id="rec">Écouter</button>
-  <div class="bar"><div id="progress"></div></div>
-  <div id="status"></div>
+<main id="top" class="wrap">
+  <section class="hero">
+    <p class="eyebrow">Vu sur TikTok, Reels ou Shorts ?</p>
+    <h1>Ce podcast, c'est lequel ?</h1>
+    <p class="lead">Fais jouer l'extrait près du téléphone et appuie sur Écouter. podsnap retrouve l'épisode complet et le moment exact.</p>
+
+    <div class="stage" id="stage">
+      <div class="ring" aria-hidden="true"></div><div class="ring" aria-hidden="true"></div>
+      <button id="rec" aria-label="Écouter l'extrait">
+        <svg class="mic" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#14121A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>
+        <svg class="bars" width="64" height="40" viewBox="0 0 64 40" aria-hidden="true"><rect x="4" y="4" width="6" height="32" rx="3" fill="#14121A"/><rect x="16" y="4" width="6" height="32" rx="3" fill="#14121A"/><rect x="29" y="4" width="6" height="32" rx="3" fill="#14121A"/><rect x="42" y="4" width="6" height="32" rx="3" fill="#14121A"/><rect x="54" y="4" width="6" height="32" rx="3" fill="#14121A"/></svg>
+        <span id="reclabel">Écouter</span>
+      </button>
+    </div>
+    <div class="bar"><div id="progress"></div></div>
+    <p id="status" role="status" aria-live="polite">
+      <svg class="spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF8A52" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9"/></svg>
+      <span id="statustext">Prêt. Rapproche le téléphone du son.</span>
+    </p>
+  </section>
 
   <div id="out"></div>
 
-  <details>
-    <summary>Ou envoyer un fichier</summary>
-    <label class="drop" id="drop">
-      <input type="file" id="file" accept="audio/*,video/*" hidden>
-      <span id="fname">Clique ou glisse un fichier ici</span>
-    </label>
-    <button class="sec" id="go" disabled>Trouver l'épisode</button>
-  </details>
+  <section class="how" id="comment">
+    <h2>Comment ça marche</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Lance l'extrait</h3><p>Sur TikTok, Reels ou Shorts, fais jouer le passage du podcast qui t'intéresse.</p></div>
+      <div class="step"><div class="n">2</div><h3>Appuie sur Écouter</h3><p>podsnap écoute jusqu'à 15 secondes et compare le son aux épisodes de sa base.</p></div>
+      <div class="step"><div class="n">3</div><h3>Écoute l'épisode complet</h3><p>Tu obtiens le podcast, l'épisode, la minute exacte et les liens pour l'écouter.</p></div>
+    </div>
+  </section>
+
+  <section class="upload" id="fichier">
+    <div>
+      <h2>Pas de son autour de toi ?</h2>
+      <p>Enregistre l'écran ou télécharge la vidéo, puis envoie-la ici. Audio ou vidéo, jusqu'à 100 Mo.</p>
+      <label class="drop" id="drop">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FF8A52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 20h16"/></svg>
+        <strong id="fname">Choisis un fichier ou glisse-le ici</strong>
+        <small>MP4, MOV, MP3, M4A, WAV</small>
+        <input type="file" id="file" accept="audio/*,video/*">
+      </label>
+      <button class="btn" id="go" disabled>Trouver l'épisode</button>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><span>podsnap</span><span>Les épisodes viennent des flux publics des podcasts.</span></div></footer>
 
 <script>
 const MAX_SECONDS = 15;          // stop listening after this
 const EARLY_TRIES = [6, 10];     // try a match while still listening, Shazam-style
+const READY = 'Prêt. Rapproche le téléphone du son.';
 
-const out = document.getElementById('out'), statusEl = document.getElementById('status'),
-      recBtn = document.getElementById('rec'), progress = document.getElementById('progress');
+const $ = id => document.getElementById(id);
+const out = $('out'), statusEl = $('status'), statusText = $('statustext'), stage = $('stage'),
+      recBtn = $('rec'), recLabel = $('reclabel'), progress = $('progress');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const link = (u, label) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(label)}</a>` : '<span class="muted">pas encore renseigné</span>';
+const say = (text, busy) => { statusText.textContent = text; statusEl.classList.toggle('busy', !!busy); };
 
-function show(r) {
-  if (r.error) { out.innerHTML = `<div class="card">Erreur : ${esc(r.error)}</div>`; return; }
-  if (r.found) {
-    const listen = r.url_apple ? link(r.url_apple, 'écouter sur Apple Podcasts') : link(r.url_page || r.url_audio, 'écouter');
-    out.innerHTML = `<div class="card">
-      <div class="muted">${esc(r.podcast)}</div>
-      <h2>${esc(r.titre)}</h2>
-      <div class="row">L'extrait commence à <b>${esc(r.start_hms)}</b> dans l'épisode</div>
-      <div class="row">Épisode : ${listen}</div>
-      <div class="row">YouTube : ${link(r.url_youtube, 'voir la vidéo')}</div>
-      <div class="muted">score ${r.score} (suivant ${r.second_score}) · ${r.time_ms} ms</div></div>`;
-  } else {
-    out.innerHTML = `<div class="card"><h2>Aucun épisode trouvé</h2>
-      <div class="muted">Cet épisode n'est peut-être pas encore dans la base, ou le son était trop faible. (score ${r.score ?? 0})</div></div>`;
-  }
+function clock(sec) {               // 2832 -> "47:12", 4332 -> "1:12:12"
+  const s = Math.max(0, Math.round(sec || 0)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(r).padStart(2, '0');
 }
+function length(sec) {              // 4680 -> "1 h 18 min"
+  if (!sec) return '';
+  const m = Math.round(sec / 60), h = Math.floor(m / 60);
+  return h ? `${h} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`;
+}
+function initials(name) {
+  const w = String(name || '').replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(x => x.length > 2 || /\d/.test(x));
+  return (w.slice(0, 3).map(x => x[0]).join('') || 'P').toUpperCase();
+}
+function atTime(url, sec) {         // open the episode at the right second where the link allows it
+  if (!url) return '';
+  const s = Math.max(0, Math.floor(sec || 0));
+  try {
+    const u = new URL(url, location.href);
+    if (/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(u.hostname)) { u.searchParams.set('t', s + 's'); return u.href; }
+    if (/\.(mp3|m4a|aac|ogg|wav)$/i.test(u.pathname)) { u.hash = 't=' + s; return u.href; }
+  } catch (e) {}
+  return url;
+}
+const safeUrl = u => /^https?:\/\//i.test(String(u || '')) ? u : '';
+const a = (href, cls, inner) => `<a class="btn ${cls}" href="${esc(href)}" target="_blank" rel="noopener">${inner}</a>`;
+const PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';
+
+let lastResult = null;
+function show(r) {
+  lastResult = r;
+  if (r.error) {
+    out.innerHTML = `<section class="card" aria-label="Erreur"><h2>Oups, ça n'a pas marché</h2>
+      <p>${esc(r.error)}</p><div class="row"><button class="btn main" data-act="retry">Réessayer</button></div></section>`;
+    say(READY); return;
+  }
+  if (r.found) {
+    const yt = safeUrl(r.url_youtube), apple = safeUrl(r.url_apple), page = safeUrl(r.url_page), audio = safeUrl(r.url_audio);
+    const t = clock(r.start_seconds), mainUrl = yt || audio || page;
+    const links = [];
+    if (mainUrl) links.push(a(atTime(mainUrl, r.start_seconds), 'main', `${PLAY}Écouter à ${esc(t)}`));
+    if (apple) links.push(a(apple, '', 'Apple Podcasts'));
+    if (yt) links.push(a(yt, '', 'YouTube'));
+    else links.push('<span class="soon">YouTube, bientôt</span>');
+    links.push('<span class="soon">Spotify, bientôt</span>');
+    if (page && !apple) links.push(a(page, '', "Page de l'épisode"));
+    const dur = length(r.duree_s);
+    out.innerHTML = `<section class="card" aria-label="Résultat">
+      <div class="who">
+        <div class="cover" aria-hidden="true">${esc(initials(r.podcast))}</div>
+        <div><span class="tag">Trouvé</span><p class="pod">${esc(r.podcast)}</p><h2>${esc(r.titre)}</h2></div>
+      </div>
+      <div class="when">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF8A52" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span>L'extrait commence à</span><strong>${esc(t)}</strong>${dur ? `<small>sur ${esc(dur)}</small>` : ''}
+      </div>
+      <div class="links">${links.join('')}</div>
+      <div class="row">
+        <button class="btn ghost" data-act="share">Partager le résultat</button>
+        <button class="btn text" data-act="again">Chercher un autre extrait</button>
+      </div>
+      <div class="tech">score ${esc(r.score)} (suivant ${esc(r.second_score)}) · ${esc(r.time_ms)} ms</div>
+    </section>`;
+    say(`Trouvé en ${((r.time_ms || 0) / 1000).toFixed(1).replace('.', ',')} s`);
+  } else {
+    out.innerHTML = `<section class="card" aria-label="Aucun résultat"><h2>Pas encore trouvé</h2>
+      <p>Cet épisode n'est peut-être pas encore dans podsnap, ou le son était trop faible. Quelques idées :</p>
+      <ul><li>Monte le volume et rapproche le téléphone du son.</li>
+          <li>Laisse jouer au moins 10 secondes de voix, sans musique par-dessus.</li>
+          <li>Envoie la vidéo enregistrée plus bas.</li></ul>
+      <div class="row" style="justify-content:flex-start"><button class="btn main" data-act="retry">Réessayer</button>
+        <a class="btn" href="#fichier">Envoyer un fichier</a></div>
+      <div class="tech">score ${esc(r.score ?? 0)}</div></section>`;
+    say('Rien trouvé cette fois');
+  }
+  out.querySelector('.card').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+}
+
+out.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'retry') startListening();
+  if (act === 'again') { out.innerHTML = ''; say(READY); window.scrollTo({ top: 0 }); recBtn.focus(); }
+  if (act === 'share' && lastResult) {
+    const r = lastResult, link = safeUrl(r.url_youtube || r.url_apple || r.url_page || r.url_audio);
+    const text = `${r.podcast} · ${r.titre} · à ${clock(r.start_seconds)}${link ? '\n' + atTime(link, r.start_seconds) : ''}`;
+    try {
+      if (navigator.share) await navigator.share({ title: 'Trouvé avec podsnap', text });
+      else { await navigator.clipboard.writeText(text); b.textContent = 'Copié'; }
+    } catch (err) { /* share sheet closed */ }
+  }
+});
 
 async function match(blob, filename, quick) {
   const fd = new FormData();
@@ -93,17 +277,24 @@ function pickMime() {
 }
 const extFor = mime => mime.includes('mp4') ? '.m4a' : mime.includes('ogg') ? '.ogg' : '.webm';
 
+function setListening(on) {
+  stage.classList.toggle('on', on);
+  recLabel.textContent = on ? 'Stop' : 'Écouter';
+  recBtn.setAttribute('aria-label', on ? "Arrêter l'écoute" : "Écouter l'extrait");
+}
+
 async function startListening() {
   out.innerHTML = '';
+  window.scrollTo({ top: 0 });
   if (!navigator.mediaDevices || !window.MediaRecorder) {
-    statusEl.textContent = "Ce navigateur ne peut pas enregistrer. Utilise l'envoi de fichier."; return;
+    say("Ce navigateur ne peut pas enregistrer. Envoie plutôt un fichier plus bas."); return;
   }
   try {
     // Turn off the browser's voice processing: it would erase the podcast audio we want to hear.
     stream = await navigator.mediaDevices.getUserMedia({ audio: {
       echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   } catch (e) {
-    statusEl.textContent = "Micro refusé. Autorise le micro dans le navigateur, puis réessaie."; return;
+    say("Micro refusé. Autorise le micro dans le navigateur, puis réessaie."); return;
   }
   const mime = pickMime();
   recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
@@ -112,7 +303,7 @@ async function startListening() {
   recorder.onstop = finish;
   recorder.start(1000);                 // a chunk every second, so we can try early
   startedAt = Date.now();
-  recBtn.classList.add('on'); recBtn.textContent = 'Stop';
+  setListening(true);
   timer = setInterval(tick, 200);
   tick();
 }
@@ -120,7 +311,7 @@ async function startListening() {
 function tick() {
   const s = (Date.now() - startedAt) / 1000;
   progress.style.width = Math.min(100, s / MAX_SECONDS * 100) + '%';
-  statusEl.textContent = `J'écoute… ${Math.max(0, Math.ceil(MAX_SECONDS - s))} s`;
+  say(`J'écoute… encore ${Math.max(0, Math.ceil(MAX_SECONDS - s))} s`);
   for (const t of EARLY_TRIES) {
     if (s >= t && !tried.has(t) && chunks.length) { tried.add(t); earlyTry(); }
   }
@@ -131,8 +322,8 @@ async function earlyTry() {
   const type = recorder.mimeType || 'audio/webm';
   try {
     const r = await match(new Blob(chunks, { type }), 'clip' + extFor(type), true);
-    if (r.found) {                      // a found result always wins, even if a later try said "no"
-      done = true; show(r); statusEl.textContent = 'Trouvé !';
+    if (r.found && !done) {             // a found result always wins, even if a later try said "no"
+      done = true; show(r);
       if (recorder.state === 'recording') stopListening(true);
     }
   } catch (e) { /* a partial recording may not decode yet: the final try will */ }
@@ -142,36 +333,37 @@ function stopListening(found) {
   clearInterval(timer);
   if (recorder && recorder.state !== 'inactive') { recorder._found = !!found; recorder.stop(); }
   if (stream) stream.getTracks().forEach(t => t.stop());
-  recBtn.classList.remove('on'); recBtn.textContent = 'Écouter';
+  setListening(false);
 }
 
 async function finish() {
-  progress.style.width = '0';
-  if (done || recorder._found) { statusEl.textContent = 'Trouvé !'; return; }
-  statusEl.textContent = 'Recherche…';
+  if (done || recorder._found) { progress.style.width = '0'; return; }
+  progress.style.width = '100%';
+  say('Je cherche l’épisode…', true);
   const type = recorder.mimeType || 'audio/webm';
   try {
     const r = await match(new Blob(chunks, { type }), 'clip' + extFor(type), false);
     if (!done) { done = true; show(r); }
-  } catch (e) { out.innerHTML = `<div class="card">Erreur réseau : ${esc(e)}</div>`; }
-  statusEl.textContent = '';
+  } catch (e) { show({ error: 'Erreur réseau : ' + e }); }
+  progress.style.width = '0';
 }
 
 recBtn.onclick = () => (recorder && recorder.state === 'recording') ? stopListening() : startListening();
 
 // ---------- file upload (secondary) ----------
-const fileInput = document.getElementById('file'), drop = document.getElementById('drop'),
-      go = document.getElementById('go'), fname = document.getElementById('fname');
+const fileInput = $('file'), drop = $('drop'), go = $('go'), fname = $('fname');
 let file = null;
-function pick(f) { file = f; fname.textContent = f ? f.name : 'Clique ou glisse un fichier ici'; go.disabled = !f; }
+function pick(f) { file = f || null; fname.textContent = f ? f.name : 'Choisis un fichier ou glisse-le ici'; go.disabled = !f; }
 fileInput.onchange = () => pick(fileInput.files[0]);
 drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
 drop.ondragleave = () => drop.classList.remove('over');
 drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); pick(e.dataTransfer.files[0]); };
 go.onclick = async () => {
   go.disabled = true; go.textContent = 'Recherche…'; out.innerHTML = '';
+  say('Je cherche l’épisode…', true);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
   try { show(await match(file, file.name, false)); }
-  catch (e) { out.innerHTML = `<div class="card">Erreur réseau : ${esc(e)}</div>`; }
+  catch (e) { show({ error: 'Erreur réseau : ' + e }); }
   go.disabled = false; go.textContent = "Trouver l'épisode";
 };
 </script>
